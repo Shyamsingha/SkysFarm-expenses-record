@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkySfam — Mushroom Expenses & Costing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%84%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="logo">🍄</span>
+      <div>
+        <h1>SkySfam</h1>
+        <p class="tagline">Mushroom Production Expense Tracker</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <label class="currency-picker">
+        Currency
+        <select id="currencySelect" aria-label="Currency">
+          <option value="₹">₹ INR</option>
+          <option value="$">$ USD</option>
+          <option value="€">€ EUR</option>
+          <option value="£">£ GBP</option>
+        </select>
+      </label>
+      <button id="exportBtn" class="btn btn-ghost" title="Download all data as JSON">⇩ Export</button>
+      <button id="importBtn" class="btn btn-ghost" title="Restore data from a JSON backup">⇧ Import</button>
+      <input id="importFile" type="file" accept="application/json" hidden />
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="dashboard" role="tab">Dashboard</button>
+    <button class="tab" data-tab="expenses" role="tab">Expenses</button>
+    <button class="tab" data-tab="production" role="tab">Production</button>
+    <button class="tab" data-tab="sales" role="tab">Sales</button>
+    <button class="tab" data-tab="capital" role="tab">Capital &amp; Loans</button>
+    <button class="tab" data-tab="reports" role="tab">Reports</button>
+  </nav>
+
+  <main id="main">
+    <!-- ===================== DASHBOARD ===================== -->
+    <section class="panel active" id="tab-dashboard">
+      <h2 class="panel-title">Overview</h2>
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Expenses by category</h3>
+          <div id="categoryBars" class="bar-list"></div>
+        </div>
+        <div class="card">
+          <h3>Monthly cash flow</h3>
+          <div id="monthlyFlow" class="bar-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== EXPENSES ===================== -->
+    <section class="panel" id="tab-expenses">
+      <h2 class="panel-title">Expenses</h2>
+      <form class="entry-form" id="expenseForm">
+        <div class="field">
+          <label>Date</label>
+          <input type="date" name="date" required />
+        </div>
+        <div class="field">
+          <label>Category</label>
+          <select name="category" required>
+            <option value="Spawn / Seed">Spawn / Seed</option>
+            <option value="Substrate">Substrate (straw, sawdust, grain)</option>
+            <option value="Bags &amp; Packaging">Bags &amp; Packaging</option>
+            <option value="Labour">Labour</option>
+            <option value="Utilities">Utilities (water, electricity)</option>
+            <option value="Rent">Rent / Land</option>
+            <option value="Transport">Transport</option>
+            <option value="Chemicals">Chemicals / Sanitation</option>
+            <option value="Equipment">Equipment (capital)</option>
+            <option value="Maintenance">Maintenance / Repairs</option>
+            <option value="Marketing">Marketing</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field grow">
+          <label>Description</label>
+          <input type="text" name="description" placeholder="e.g. Oyster spawn — 20 bottles" />
+        </div>
+        <div class="field">
+          <label>Amount</label>
+          <input type="number" name="amount" min="0" step="0.01" required placeholder="0.00" />
+        </div>
+        <button type="submit" class="btn btn-primary">Add expense</button>
+      </form>
+      <p class="hint">Tip: mark durable purchases (dryer, shelving, fans) as <strong>Equipment</strong> — they are treated as fixed assets, not running costs, so your cost-per-kg stays accurate.</p>
+      <div class="table-wrap">
+        <table id="expenseTable" class="data-table">
+          <thead>
+            <tr><th>Date</th><th>Category</th><th>Description</th><th class="num">Amount</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== PRODUCTION ===================== -->
+    <section class="panel" id="tab-production">
+      <h2 class="panel-title">Production / Harvest</h2>
+      <form class="entry-form" id="productionForm">
+        <div class="field">
+          <label>Date</label>
+          <input type="date" name="date" required />
+        </div>
+        <div class="field">
+          <label>Variety</label>
+          <input type="text" name="variety" placeholder="e.g. Oyster, Button, Milky" />
+        </div>
+        <div class="field grow">
+          <label>Notes</label>
+          <input type="text" name="notes" placeholder="Batch / block reference" />
+        </div>
+        <div class="field">
+          <label>Quantity (kg)</label>
+          <input type="number" name="kg" min="0" step="0.001" required placeholder="0.000" />
+        </div>
+        <button type="submit" class="btn btn-primary">Add harvest</button>
+      </form>
+      <div class="table-wrap">
+        <table id="productionTable" class="data-table">
+          <thead>
+            <tr><th>Date</th><th>Variety</th><th>Notes</th><th class="num">Quantity (kg)</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== SALES ===================== -->
+    <section class="panel" id="tab-sales">
+      <h2 class="panel-title">Sales</h2>
+      <form class="entry-form" id="salesForm">
+        <div class="field">
+          <label>Date</label>
+          <input type="date" name="date" required />
+        </div>
+        <div class="field grow">
+          <label>Buyer</label>
+          <input type="text" name="buyer" placeholder="e.g. Local market, Retailer" />
+        </div>
+        <div class="field">
+          <label>Quantity (kg)</label>
+          <input type="number" name="kg" min="0" step="0.001" required placeholder="0.000" />
+        </div>
+        <div class="field">
+          <label>Price / kg</label>
+          <input type="number" name="pricePerKg" min="0" step="0.01" required placeholder="0.00" />
+        </div>
+        <button type="submit" class="btn btn-primary">Add sale</button>
+      </form>
+      <div class="table-wrap">
+        <table id="salesTable" class="data-table">
+          <thead>
+            <tr><th>Date</th><th>Buyer</th><th class="num">Qty (kg)</th><th class="num">Price/kg</th><th class="num">Total</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== CAPITAL & LOANS ===================== -->
+    <section class="panel" id="tab-capital">
+      <h2 class="panel-title">Capital &amp; Loans</h2>
+      <p class="hint">Record money put into the farm. <strong>Owner capital</strong> is your own investment (equity); a <strong>Loan</strong> is borrowed money (a liability). Both add to available cash.</p>
+      <form class="entry-form" id="capitalForm">
+        <div class="field">
+          <label>Date</label>
+          <input type="date" name="date" required />
+        </div>
+        <div class="field">
+          <label>Type</label>
+          <select name="type" required>
+            <option value="capital">Owner capital (equity)</option>
+            <option value="loan">Loan (liability)</option>
+          </select>
+        </div>
+        <div class="field grow">
+          <label>Source / Note</label>
+          <input type="text" name="note" placeholder="e.g. Bank loan, Personal savings" />
+        </div>
+        <div class="field">
+          <label>Amount</label>
+          <input type="number" name="amount" min="0" step="0.01" required placeholder="0.00" />
+        </div>
+        <button type="submit" class="btn btn-primary">Add entry</button>
+      </form>
+      <div class="table-wrap">
+        <table id="capitalTable" class="data-table">
+          <thead>
+            <tr><th>Date</th><th>Type</th><th>Source / Note</th><th class="num">Amount</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== REPORTS ===================== -->
+    <section class="panel" id="tab-reports">
+      <h2 class="panel-title">Reports</h2>
+
+      <div class="card report-card">
+        <h3>Cost per kilogram</h3>
+        <div id="costReport" class="report-body"></div>
+      </div>
+
+      <div class="card report-card">
+        <h3>Profit &amp; Loss statement</h3>
+        <div id="plReport" class="report-body"></div>
+      </div>
+
+      <div class="card report-card">
+        <h3>Balance sheet</h3>
+        <div id="balanceReport" class="report-body"></div>
+      </div>
+
+      <button id="printBtn" class="btn btn-ghost no-print">🖨 Print / Save reports as PDF</button>
+    </section>
+  </main>
+
+  <footer class="app-footer no-print">
+    <span>SkySfam · Data is stored privately in this browser.</span>
+    <button id="clearBtn" class="btn btn-danger-ghost">Reset all data</button>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/calc.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
